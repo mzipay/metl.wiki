@@ -1,0 +1,115 @@
+[id="pgp-encrypt",reftext="PGP Encrypt"]
+===== PGP Encrypt
+[cols="<25%h,<75%"]
+|===========================================
+|Icon|image:images/icons/metl-pgp-encrypt-48X48-color.png[]
+|Use When|Content within a message needs to be encrypted before being sent to downstream components
+|Samples|Encrypted email; Encrypted messaging; https://www.pcisecuritystandards.org/pci_security/maintaining_payment_security[PCI DSS]; https://www.osec.doc.gov/opog/privacy/PII_BII.html[Sensitive PII]
+|Description|PGP Encrypt compresses (deflates), encrypts and hashes content within a message according to https://www.openpgp.org/[OpenPGP] https://tools.ietf.org/html/rfc4880[Message Format] configuration settings in the component.
+|Inbound Message Type|Binary Based Message
+|Output Message Type|Binary Based Message
+|Control Message Handling|*Input:* Only binary messages are explicitly handled by this component
+
+*Output:* Only binary messages are explicitly handled by this component
+|===========================================
+
+====== Properties
+
+[options="header" cols="<25%,<75%"]
+|===========================================
+|Name|Description
+|link:input-model[Input Model]|
+|link:error-suspense-step[Error Suspense Step]|Whether to forward failed messages and continue processing.  This is the name of a linked component to forward the failed messages to.
+|link:enabled[Enabled]|
+|link:rows-per-message[Rows Per Message]|
+|Public Key Location|Where to find the OpenPGP public key
+|Key Algorithm|Symmetric key algorithm to use for content encryption
+|Compression Algorithm|Algorithm to use for content compression
+|Compression Level|Level used during content compression
+|Armored|Whether or not encrypted data is "ASCII-armored" on output
+|link:log-input[Log Input]|
+|link:log-output[Log Output]|
+|link:inbound-queue-capacity[Inbound Queue Capacity]|
+
+|===========================================
+
+====== Location of the OpenPGP public key
+
+The Public Key Location may be specified as a file system path, or as a URL
+(_file://_, _http://_, _https://_ and _jar://_ are supported by default).
+
+For example, Each of the following is valid syntax for the Public Key Location:
+
+[id="pgp-encrypt-example-1",reftext="Example 1"]
+----
+/var/opt/metl/comp-pgp/keys/vendor/pubkey.asc
+
+file:///var/opt/metl/comp-pgp/keys/vendor/pubkey.asc
+
+http://keys.host.name/metl/comp-pgp/keys/vendor/pubkey.asc
+
+https://keys.host.name/metl/comp-pgp/keys/vendor/pubkey.asc
+
+jar:file:///var/opt/metl/comp-pgp/keys/vendor.jar!/com/vendor/keys/pubkey.asc
+
+jar:http://keys.host.name/metl/comp-pgp/keys/vendor.jar!/com/vendor/keys/pubkey.asc
+
+jar:https://keys.host.name/metl/comp-pgp/keys/vendor.jar!/com/vendor/keys/pubkey.asc
+----
+
+====== Practical considerations for encryption and compression algorithm selection
+
+The default settings described below have been chosen to maximize the _combined_ security,
+performance and standards compliance benefits. Each setting is configurable on
+an as-needed basis.
+
+Unless explicitly configured otherwise, the PGP Encrypt component will:
+
+* use *AES_128* as the content encryption algorithm, providing
+  https://www.nist.gov/publications/advanced-encryption-standard-aes[NIST-certified and FIPS-approved]
+  encryption with an excellent strength/performance balance
+* allow for the optional selection of any other (OpenPGP-compatible) content
+  encryption algorithm having a minimum 128-bit key _and_ block size
+  (consistent with NIST
+  https://csrc.nist.gov/projects/cryptographic-standards-and-guidelines/archived-crypto-projects/aes-development[Cryptographic Standards and Guidelines])
+* use the
+  https://www.loc.gov/preservation/digital/formats/fdd/fdd000354.shtml[de facto industry standard ZIP]
+  algorithm at its default compression level
+
+TIP: Although the PGP Encrypt component restricts the _encryption_ algorithm selection (as described in the second bullet point above), this restriction does *NOT* apply to the link:pgp-decrypt[PGP Decrypt] component, which remains backward compatible with existing/legacy systems that may still be producing encrypted PGP messages using a weaker or deprecated encryption algorithm.
+
+TIP: Compression should be *disabled* (i.e. `Compression Algorithm = UNCOMPRESSED` and/or `CompressionLevel = NO_COMPRESSION`) when encrypting binary formats that already incorporate deflation because such formats will often yield very low savings ratios (or in some cases may actually "compress" to a _larger_ size). Common examples include archive formats like _.zip_ or _.7z_, most audio/video formats like .mp3 or .avi, and some image formats like _.jpg_ or _.png_ that may already have been saved using a higher-than-medium compression level.
+
+====== Note on the (optional) use of https://tools.ietf.org/html/rfc4880#section-6.2[ASCII Armor]
+
+The PGP Decrypt component may be configured to produce "ASCII Armored" output (a Radix-64 printable
+encoding scheme) with the setting `Armored = true`.
+
+Such a representation of the encrypted PGP message may be desirable if there is a concern
+that the raw ciphertext byte data could be corrupted by a downstream component (or external
+recipient), for example as a result of improper character set translation. ASCII Armor is
+designed to ensure interoperability in these cases.
+
+TIP: The PGP Encrypt component's Output Message Type is *_always_* binary (bytes). When `Armored = true` has been configured for the component, it simply means that those output bytes are guaranteed to be in the printable ASCII byte range; it is the responsibility of a downstream component to perform any character set translation to text (if needed).
+
+An ASCII Armored encrypted PGP message produced by the PGP Encrypt component resembles the following
+once it has been translated from ASCII bytes into a text value:
+
+[id="pgp-encrypt-example-2",reftext="Example 2"]
+----
+-----BEGIN PGP MESSAGE-----
+Version: BCPG v1.59
+
+hQEMA5D/lb8ATZ+qAQf/VhyJpJ94gUsiI6DlX88m5fT4ZW+RhcrjCljY8HcSWnK1
+R+0urGttq1HHbRcqWFJJ3F4C+VT1zfSXcLAIaN+2q7P8V9LIvOakKZAimJ4JGYbj
+SXQX1wuFRpK70kHkgo7uKHYD7Icuh1G6RphC4nowx8BBnIc6thnM7t9MbFrq729i
+PhOhHte2IOacTm7hII6RqS0PDEuDhGqemvrPeBTDLk9UZj55gqrFAVkBcaQqV3yY
+zOTpA0XcG86k1f6SQAMuYJx1Z+m5Kx88P1rEOxsqmgKPRT6/HQ7iEPmMHrgTVhlO
+MT/JFYOAmm5jtjpIMSImCgbb/MnC0IDaq12vYDdZVNKZAX4/UgnTA8/ehWoMkxzI
+rsow/Df0D2vn19LUcUS1YB82Q7wnO3n28mphtCm8/QxbbGYmVXdtCiZ7l/83Nff3
+mQTZpjzzHFF2lp4Pp6kx2XAidFwMXMVOhXudfgED9P7Zbx04yIfAx6oG/xqrXUVD
+wbeDGSd4K2if0mItJmC5Uh2d8YjP6QmTjGvibIDEW4+OfVP4UYaJnEBN
+=N55i
+-----END PGP MESSAGE-----
+----
+

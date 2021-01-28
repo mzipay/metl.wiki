@@ -40,6 +40,8 @@ The following table shows a list of available components.
 |image:images/icons/metl-delimitedformatter-in-48x48-color.png[]|link:parse-delimited[Parse Delimited]|An inbound text message in some delimited text format needs to be parsed into a model based message structure
 |image:images/icons/metl-fixed-length-48x48-color.png[]|link:parse-fixed[Parse Fixed]|An inbound text message in a fixed length text format needs to be parsed into a model based message structure
 |image:images/icons/metl-xml-formatter-in-48x48-color.png[]|link:parse-xml[Parse XML]|An inbound text message in xml text format needs to be parsed into a model based message structure
+|image:images/icons/metl-pgp-decrypt-48X48-color.png[]|link:pgp-decrypt[PGP Decrypt]|The encrypted content of a message needs to be decrypted before being sent to downstream components.
+|image:images/icons/metl-pgp-encrypt-48X48-color.png[]|link:pgp-encrypt[PGP Encrypt]|A message contains sensitive information and needs to be encrypted before being sent to downstream components.
 |image:images/icons/metl-script-48x48-color.png[]|link:script[Script]|A custom action should be performed that can be written using Groovy
 |image:images/icons/testtube-orange-48.png[]|link:serializer[Serializer]|A component that will format an entity to XML or JSON
 |image:images/icons/metl-sequencing-48x48-color.png[]|link:sequence[Sequence]|A sequence number needs to be created for a given attribute in a model based record, and the starting value of the sequence can be derived by an sql statement.

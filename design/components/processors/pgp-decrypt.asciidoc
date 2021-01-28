@@ -1,0 +1,78 @@
+[id="pgp-decrypt",reftext="PGP Decrypt"]
+===== PGP Decrypt
+[cols="<25%h,<75%"]
+|===========================================
+|Icon|image:images/icons/metl-pgp-decrypt-48X48-color.png[]
+|Use When|Encrypted content within a message needs to be decrypted before being sent to downstream components
+|Samples|Encrypted messaging; data-at-rest
+|Description|PGP Decrypt decrypts, decompresses (inflates) and verifies the integrity (via hash) of encrypted content conforming to the https://www.openpgp.org/[OpenPGP] https://tools.ietf.org/html/rfc4880[Message Format].
+|Inbound Message Type|Binary Based Message
+|Output Message Type|Binary Based Message
+|Control Message Handling|*Input:* Only binary messages are explicitly handled by this component
+
+*Output:* Only binary messages are explicitly handled by this component
+|===========================================
+
+====== Properties
+
+[options="header" cols="<25%,<75%"]
+|===========================================
+|Name|Description
+|link:input-model[Input Model]|
+|link:error-suspense-step[Error Suspense Step]|Whether to forward failed messages and continue processing.  This is the name of a linked component to forward the failed messages to.
+|link:enabled[Enabled]|
+|link:rows-per-message[Rows Per Message]|
+|Private Key Location|Where to find the OpenPGP private key
+|Private Key Pass Phrase Location|Where to find the OpenPGP private key's pass phrase
+|link:log-input[Log Input]|
+|link:log-output[Log Output]|
+|link:inbound-queue-capacity[Inbound Queue Capacity]|
+
+|===========================================
+
+====== Location of the OpenPGP private key and pass phrase
+
+The Private Key Location and Private Key Pass Phrase Location may each be
+specified as a file system path, or as a URL
+(_file://_, _http://_, _https://_ and _jar://_ are supported by default).
+
+It is *not* required for the key and pass phrase locations to be "near" or "with" each other, *nor* is it required
+that the key and pass phrase locations use the same protocol.
+
+For example, Each of the following is valid syntax for the Private Key Location:
+
+[id="pgp-decrypt-example-1",reftext="Example 1"]
+----
+/opt/metl/security/comp-pgp/privkey.asc
+
+file:///opt/metl/security/comp-pgp/privkey.asc
+
+http://keys.host.name/metl/comp-pgp/privkey.asc
+
+https://keys.host.name/metl/comp-pgp/privkey.asc
+
+jar:file:///opt/metl/security/comp-pgp/privkey.asc
+
+jar:http://keys.host.name/metl/comp-pgp/keys.jar!/privkey.asc
+
+jar:https://keys.host.name/metl/comp-pgp/keys.jar!/privkey.asc
+----
+
+====== Protection of the private key and pass phrase
+
+Unlike the link:pgp-encrypt[PGP Encrypt] component's public key, access to the PGP Decrypt component's
+private key and pass phrase *MUST* be restricted as much as is possible. Minimally, this means
+that both the private key and the pass phrase are readable *only* by the process that runs Metl
+itself. That process should be owned by a non-root service account that is also access-restricted.
+
+====== Detection of settings
+
+It is not necessary to configure the PGP Decrypt component with settings to identify the
+encryption algorithm, compression algorithm and level, message integrity check or ASCII armoring
+of an encrypted PGP message.
+
+All such settings are embedded as metadata _within_ the PGP message itself; the PGP Decrypt component
+will recognize and process that metadata appropriately.
+
+TIP: Even though the link:pgp-encrypt[PGP Encrypt] component restricts the _encryption_ algorithm selection, that restriction does *NOT* apply to the PGP Decrypt component, which remains backward compatible with existing/legacy systems that may still be producing encrypted PGP messages using a weaker or deprecated encryption algorithm.
+
